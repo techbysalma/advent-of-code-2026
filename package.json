@@ -1,0 +1,13 @@
+{
+  "name": "advent-of-code-2026",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "day:01": "node --env-file=.env src/challenges/day1/index.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
