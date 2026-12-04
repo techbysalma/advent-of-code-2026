@@ -1,28 +1,36 @@
 import { parseInput } from './parser.js';
 import { solvePartOne } from './part-one.js';
+import { solvePartTwo } from './part-two.js';
 
 async function main() {
-  const response = await fetch(
-    'https://adventofcode.com/2026/day/1/input'
-  );
+  try {
+    const response = await fetch(
+      'http://127.0.0.1:3000/api/input/2026/1'
+    );
 
-  if (!response.ok) {
-    throw new Error(`HTTP Error: ${response.status}`);
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+
+    const input = await response.text();
+
+    const ids = parseInput(input);
+
+    const partOneresult = solvePartOne(ids);
+    const partTworesult = solvePartTwo(ids);
+
+    document.getElementById('part-one-result').textContent = partOneresult;
+    document.getElementById('part-two-result').textContent = partTworesult;
+
+  } catch (error) {
+    console.error(error);
+    
+    document.getElementById('part-one-result').textContent =
+      error.message;
+
+    document.getElementById('part-two-result').textContent =
+      error.message;
   }
-
-  const input = await response.text();
-
-  console.log('Raw input:', input);
-
-  const ids = parseInput(input);
-
-  console.log('Parsed input:', ids);
-
-  const result = solvePartOne(ids);
-
-  console.log('Part One Result:', result);
-
-  document.getElementById('result').textContent = result;
 }
 
-main().catch(console.error);
+main();

@@ -4,10 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "day:01": "node --env-file=.env src/challenges/day1/index.js",
+    "start": "node --env-file=.env server.js",
     "test": "node --test"
-  },
-  "engines": {
-    "node": ">=22"
   }
 }
