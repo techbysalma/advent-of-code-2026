@@ -18,9 +18,6 @@ async function main() {
     const resultPartOne = solvePartOne(grid);
     const resultPartTwo = solvePartTwo(grid);
 
-    console.log('Day 03 - Part One:', resultPartOne);
-    console.log('Day 03 - Part Two:', resultPartTwo);
-
     document.getElementById('day3-part-one').textContent =
       resultPartOne;
 

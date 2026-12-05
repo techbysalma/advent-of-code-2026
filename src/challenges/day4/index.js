@@ -1,5 +1,6 @@
 import { parseInput } from './parser.js';
 import { solvePartOne } from './part-one.js';
+import { solvePartTwo } from './part-two.js';
 
 async function main() {
   try {
@@ -12,17 +13,24 @@ async function main() {
     }
 
     const input = await response.text();
-    const grid = parseInput(input);
-    const result = solvePartOne(grid);
+    const barcodes = parseInput(input);
 
+    const resultPartOne = solvePartOne(barcodes);
+    const resultPartTwo = solvePartTwo(barcodes);
 
     document.getElementById('day4-part-one').textContent =
-      result;
+      resultPartOne;
+
+    document.getElementById('day4-part-two').textContent =
+      resultPartTwo;
 
   } catch (error) {
     console.error(error);
 
     document.getElementById('day4-part-one').textContent =
+      error.message;
+
+    document.getElementById('day4-part-two').textContent =
       error.message;
   }
 }

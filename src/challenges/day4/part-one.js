@@ -1,36 +1,40 @@
-export function solvePartOne(grid) {
-  const rows = grid.length;
-  const cols = grid[0].length;
+function isValidPattern(barcode, period) {
+  const pattern = Array(period).fill('?');
 
-  let totalSquares = 0;
+  for (let i = 0; i < barcode.length; i++) {
+    const color = barcode[i];
 
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
+    if (color === '?') continue;
 
-      // Skip empty cells
-      if (grid[row][col] !== '#') {
-        continue;
-      }
+    const index = i % period;
 
-      // Calculate the maximum possible square size
-      const maxSize = Math.min(
-        rows - row - 1,
-        cols - col - 1
-      );
+    if (
+      pattern[index] !== '?' &&
+      pattern[index] !== color
+    ) {
+      return false;
+    }
 
-      // Check every possible square size
-      for (let size = 1; size <= maxSize; size++) {
+    pattern[index] = color;
+  }
 
-        if (
-          grid[row][col + size] === '#' &&
-          grid[row + size][col] === '#' &&
-          grid[row + size][col + size] === '#'
-        ) {
-          totalSquares++;
-        }
-      }
+  return true;
+}
+
+export function findMinimumInstructions(barcode) {
+  for (let period = 1; period <= barcode.length; period++) {
+    if (isValidPattern(barcode, period)) {
+      return period;
     }
   }
 
-  return totalSquares;
+  return barcode.length;
+}
+
+export function solvePartOne(barcodes) {
+  return barcodes.reduce(
+    (total, barcode) =>
+      total + findMinimumInstructions(barcode),
+    0
+  );
 }
