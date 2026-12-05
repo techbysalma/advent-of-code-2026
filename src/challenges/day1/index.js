@@ -19,16 +19,16 @@ async function main() {
     const partOneresult = solvePartOne(ids);
     const partTworesult = solvePartTwo(ids);
 
-    document.getElementById('part-one-result').textContent = partOneresult;
-    document.getElementById('part-two-result').textContent = partTworesult;
+    document.getElementById('day1-part-one').textContent = partOneresult;
+    document.getElementById('day1-part-two').textContent = partTworesult;
 
   } catch (error) {
     console.error(error);
     
-    document.getElementById('part-one-result').textContent =
+    document.getElementById('day2-part-one').textContent =
       error.message;
 
-    document.getElementById('part-two-result').textContent =
+    document.getElementById('day2-part-two').textContent =
       error.message;
   }
 }
