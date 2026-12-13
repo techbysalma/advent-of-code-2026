@@ -16,10 +16,13 @@ async function main() {
     const regions = parseInput(input);
 
     const resultPartOne = solvePartOne(regions);
-    const resultPartTwo = solvePartTwo(regions);
 
     document.getElementById("day10-part-one")
       .textContent = resultPartOne;
+
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    const resultPartTwo = solvePartTwo(regions);
 
     document.getElementById("day10-part-two")
       .textContent = resultPartTwo;

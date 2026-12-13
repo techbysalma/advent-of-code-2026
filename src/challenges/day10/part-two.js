@@ -1,74 +1,127 @@
-export function solvePartTwo(regions) {
-  let product = 1n;
+const DIRECTIONS = [
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+];
 
-  for (const [index, grid] of regions.entries()) {
-    const result = solveRegion(grid);
-
-    console.log(`Region ${index + 1}:`, result);
-
-    product *= BigInt(result);
+// Priority queue for A* search
+class MinHeap {
+  constructor() {
+    this.items = [];
   }
 
-  return product.toString();
+  get size() {
+    return this.items.length;
+  }
+
+  push(item) {
+    const items = this.items;
+    items.push(item);
+
+    let i = items.length - 1;
+
+    while (i > 0) {
+      const parent = Math.floor((i - 1) / 2);
+
+      if (items[parent].priority <= items[i].priority) {
+        break;
+      }
+
+      [items[parent], items[i]] = [
+        items[i],
+        items[parent],
+      ];
+
+      i = parent;
+    }
+  }
+
+  pop() {
+    const items = this.items;
+    const first = items[0];
+    const last = items.pop();
+
+    if (items.length === 0) {
+      return first;
+    }
+
+    items[0] = last;
+
+    let i = 0;
+
+    while (true) {
+      let smallest = i;
+
+      const left = 2 * i + 1;
+      const right = 2 * i + 2;
+
+      if (
+        left < items.length &&
+        items[left].priority < items[smallest].priority
+      ) {
+        smallest = left;
+      }
+
+      if (
+        right < items.length &&
+        items[right].priority < items[smallest].priority
+      ) {
+        smallest = right;
+      }
+
+      if (smallest === i) break;
+
+      [items[i], items[smallest]] = [
+        items[smallest],
+        items[i],
+      ];
+
+      i = smallest;
+    }
+
+    return first;
+  }
 }
 
-function solveRegion(grid) {
-  const height = grid.length;
-  const width = grid[0].length;
-  const size = height * width;
-
+// Prepare robots, shelters and possible moves
+function prepareRegion(grid) {
   const robots = [];
   const shelters = new Set();
+  const positions = [];
+  const ids = new Map();
 
-  const directions = [
-    [-1, 0],
-    [1, 0],
-    [0, -1],
-    [0, 1]
-  ];
+  for (let r = 0; r < grid.length; r++) {
+    for (let c = 0; c < grid[r].length; c++) {
+      if (grid[r][c] === "#") continue;
 
-  const moves = Array.from(
-    { length: size },
-    () => new Int32Array(4)
-  );
+      const id = positions.length;
 
-  // Identify robots, shelters and possible moves
-  for (let r = 0; r < height; r++) {
-    for (let c = 0; c < width; c++) {
-      const position = r * width + c;
+      positions.push([r, c]);
+      ids.set(`${r},${c}`, id);
 
       if (grid[r][c] === "@") {
-        robots.push(position);
+        robots.push(id);
       }
 
       if (grid[r][c] === "S") {
-        shelters.add(position);
-      }
-
-      if (grid[r][c] === "#") continue;
-
-      for (let d = 0; d < 4; d++) {
-        const [dr, dc] = directions[d];
-
-        const nr = r + dr;
-        const nc = c + dc;
-
-        const valid =
-          nr >= 0 &&
-          nr < height &&
-          nc >= 0 &&
-          nc < width &&
-          grid[nr][nc] !== "#";
-
-        moves[position][d] = valid
-          ? nr * width + nc
-          : position;
+        shelters.add(id);
       }
     }
   }
 
-  // Compute shortest distances to shelters
-  const distances = new Int32Array(size).fill(-1);
+  const moves = positions.map(([r, c], id) =>
+    DIRECTIONS.map(([dr, dc]) =>
+      ids.get(`${r + dr},${c + dc}`) ?? id
+    )
+  );
+
+  return { robots, shelters, moves };
+}
+
+// Compute distance to the nearest shelter
+function computeDistances(moves, shelters) {
+  const distances = Array(moves.length).fill(Infinity);
   const queue = [...shelters];
 
   for (const shelter of shelters) {
@@ -79,156 +132,126 @@ function solveRegion(grid) {
     const position = queue[i];
 
     for (const next of moves[position]) {
-      if (distances[next] !== -1) continue;
+      if (distances[next] !== Infinity) continue;
 
       distances[next] = distances[position] + 1;
       queue.push(next);
     }
   }
 
-  // Estimate the minimum remaining instructions
-  function heuristic(positions) {
-    let maximum = 0;
+  return distances;
+}
 
-    for (const position of positions) {
-      const distance = distances[position];
+// Estimate minimum remaining instructions
+function heuristic(robots, distances) {
+  let maximum = 0;
 
-      if (distance === -1) return Infinity;
-
-      maximum = Math.max(maximum, distance);
-    }
-
-    return maximum;
+  for (const robot of robots) {
+    maximum = Math.max(maximum, distances[robot]);
   }
 
-  // Broadcast the same direction to every robot
-  function broadcast(positions, direction) {
-    const ordered = [...positions];
+  return maximum;
+}
 
-    if (direction === 1 || direction === 3) {
-      ordered.reverse();
-    }
+// Create a unique state key
+function serialize(robots) {
+  return robots.join(",");
+}
 
-    const occupied = new Set(positions);
-    const nextPositions = [];
+// Solve a region using A* search
+function solveRegion(grid) {
+  const { robots, shelters, moves } = prepareRegion(grid);
 
-    for (const position of ordered) {
-      const target = moves[position][direction];
+  if (robots.length === 0) return 0;
 
-      if (
-        target !== position &&
-        !occupied.has(target)
-      ) {
-        occupied.delete(position);
-        occupied.add(target);
-
-        nextPositions.push(target);
-      } else {
-        nextPositions.push(position);
-      }
-    }
-
-    return nextPositions.sort((a, b) => a - b);
+  if (robots.length > shelters.size) {
+    throw new Error("Not enough shelters");
   }
 
-  const start = robots.sort((a, b) => a - b);
+  const distances = computeDistances(moves, shelters);
 
-  let threshold = heuristic(start);
+  const queue = new MinHeap();
+  const visited = new Map();
 
-  const path = new Set();
-  const FOUND = -1;
+  const initial = robots.sort((a, b) => a - b);
+  const initialKey = serialize(initial);
+  const initialEstimate = heuristic(initial, distances);
 
-  // Limit memory consumption
-  const MAX_CACHE_SIZE = 200000;
+  if (!Number.isFinite(initialEstimate)) {
+    throw new Error("A robot cannot reach any shelter");
+  }
 
-  function search(positions, depth, bound, cache) {
-    const estimate = heuristic(positions);
-    const cost = depth + estimate;
+  queue.push({
+    robots: initial,
+    steps: 0,
+    priority: initialEstimate,
+    key: initialKey,
+  });
 
-    if (cost > bound) return cost;
+  visited.set(initialKey, 0);
 
-    if (estimate === 0) return FOUND;
+  while (queue.size > 0) {
+    const current = queue.pop();
 
-    const key = positions.join(",");
-
-    if (path.has(key)) return Infinity;
-
-    const previousDepth = cache.get(key);
-
-    if (
-      previousDepth !== undefined &&
-      previousDepth <= depth
-    ) {
-      return Infinity;
+    if (current.steps !== visited.get(current.key)) {
+      continue;
     }
 
-    if (cache.size < MAX_CACHE_SIZE) {
-      cache.set(key, depth);
+    // Check whether all robots are in shelters
+    if (current.robots.every(robot => shelters.has(robot))) {
+      return current.steps;
     }
 
-    path.add(key);
-
-    let minimum = Infinity;
-    const candidates = [];
-
+    // Broadcast each possible instruction
     for (let direction = 0; direction < 4; direction++) {
-      const next = broadcast(positions, direction);
-      const nextKey = next.join(",");
+      const next = current.robots
+        .map(robot => moves[robot][direction])
+        .sort((a, b) => a - b);
 
-      if (nextKey === key) continue;
-      if (path.has(nextKey)) continue;
+      // Reject overlapping robots
+      if (new Set(next).size !== next.length) {
+        continue;
+      }
 
-      candidates.push({
-        positions: next,
-        estimate: heuristic(next)
+      const key = serialize(next);
+      const steps = current.steps + 1;
+
+      if ((visited.get(key) ?? Infinity) <= steps) {
+        continue;
+      }
+
+      const estimate = heuristic(next, distances);
+
+      if (!Number.isFinite(estimate)) {
+        continue;
+      }
+
+      visited.set(key, steps);
+
+      queue.push({
+        robots: next,
+        steps,
+        priority: steps + estimate,
+        key,
       });
     }
-
-    // Explore the most promising states first
-    candidates.sort((a, b) => a.estimate - b.estimate);
-
-    for (const candidate of candidates) {
-      const result = search(
-        candidate.positions,
-        depth + 1,
-        bound,
-        cache
-      );
-
-      if (result === FOUND) {
-        path.delete(key);
-        return FOUND;
-      }
-
-      minimum = Math.min(minimum, result);
-    }
-
-    path.delete(key);
-
-    return minimum;
   }
 
-  // Iterative Deepening A*
-  while (Number.isFinite(threshold)) {
-    const cache = new Map();
+  throw new Error("No solution found for this region");
+}
 
-    path.clear();
+export function solvePartTwo(regions) {
+  let product = 1n;
 
-    console.log("Searching with threshold:", threshold);
+  for (let i = 0; i < regions.length; i++) {
+    console.log(`Processing region ${i + 1}`);
 
-    const result = search(
-      start,
-      0,
-      threshold,
-      cache
-    );
+    const minimum = solveRegion(regions[i]);
 
-    if (result === FOUND) {
-      return threshold;
-    }
+    console.log(`Region ${i + 1}: ${minimum}`);
 
-    threshold = result;
+    product *= BigInt(minimum);
   }
 
-  throw new Error("No solution found");
+  return product.toString();
 }
